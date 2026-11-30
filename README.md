@@ -48,11 +48,13 @@ DormPowerMonitor/
 ├─ main.cpp                  # 入口
 ├─ src/
 │  ├─ ui/                    # 主窗口及各页面
-│  ├─ comm/                  # 通信：分帧、TCP、心跳（待实现）
-│  ├─ model/                 # Model/View 数据模型（待实现）
-│  ├─ service/               # 业务：设备/告警/命令/导出（待实现）
-│  ├─ db/                    # SQLite 持久化（待实现）
-│  └─ common/                # 公共类型与配置（待实现）
+│  ├─ network/               # 通信：分帧、TCP、会话、心跳（待实现）
+│  ├─ models/                # Model/View 数据模型（待实现）
+│  ├─ services/              # 业务：设备/告警/命令/统计（待实现）
+│  ├─ database/              # SQLite 持久化（待实现）
+│  ├─ charts/                # Qt Charts 趋势图（待实现）
+│  ├─ export/                # CSV/JSON 导出（待实现）
+│  └─ common/                # 公共类型、配置、日志（待实现）
 ├─ ui/                       # .ui 界面文件
 ├─ resources/                # 资源文件
 ├─ simulator/                # 独立 GUI 模拟器子工程
