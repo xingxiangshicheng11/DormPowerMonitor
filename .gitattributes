@@ -1,0 +1,9 @@
+# 统一换行处理，避免跨平台 CRLF/LF 差异
+* text=auto
+*.pro text
+*.pri text
+*.cpp text
+*.h text
+*.ui text
+*.qrc text
+*.md text
