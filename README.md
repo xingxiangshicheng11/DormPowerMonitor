@@ -1,0 +1,75 @@
+# 智慧宿舍用电监测与安全提醒系统（DormPowerMonitor）
+
+《Qt 应用程序开发》课程设计 · 2026 秋季 · 题库 #8（方向一：智能家居与环境物联网）
+
+## 1. 项目简介
+
+对宿舍楼各房间用电参数进行集中监测、阈值告警、异常确认与数据导出，并提供可选远程处置命令。
+系统由 **Qt Widgets 监控端** 与 **独立 GUI 设备模拟器** 组成，通过 TCP + JSON 通信。
+
+> 安全说明：本课程设计仅使用低压/模拟数据，不接触市电。
+
+## 2. 开发环境
+
+| 项 | 配置 |
+|---|---|
+| Qt | 5.12.11（MinGW 7.3.0 64-bit） |
+| IDE | Qt Creator 4.15.0 |
+| 编译器 | MinGW 7.3.0 64-bit |
+| 构建 | qmake（`.pro`） |
+| 依赖模块 | Widgets、Network、Sql、Charts（Qt 自带，无第三方库） |
+
+Qt 安装路径参考：`E:\Qt\Qt5.12.11\5.12.11\mingw73_64`
+
+## 3. 构建与运行
+
+### 方式一：Qt Creator（推荐）
+
+1. 打开 `DormPowerMonitor.pro`，选择 `Desktop Qt 5.12.11 MinGW 64-bit` 套件；
+2. 点击「构建 → 运行」，应弹出主窗口；
+3. 模拟器：单独打开 `simulator/DormSimulator.pro`，同样构建运行。
+
+### 方式二：命令行
+
+```bat
+:: 将 Qt 与 MinGW 加入 PATH
+set PATH=E:\Qt\Qt5.12.11\5.12.11\mingw73_64\bin;E:\Qt\Qt5.12.11\Tools\mingw730_64\bin;%PATH%
+
+mkdir build && cd build
+qmake ..\DormPowerMonitor.pro
+mingw32-make -j4
+```
+
+## 4. 目录结构
+
+```
+DormPowerMonitor/
+├─ DormPowerMonitor.pro      # 主工程
+├─ main.cpp                  # 入口
+├─ src/
+│  ├─ ui/                    # 主窗口及各页面
+│  ├─ comm/                  # 通信：分帧、TCP、心跳（待实现）
+│  ├─ model/                 # Model/View 数据模型（待实现）
+│  ├─ service/               # 业务：设备/告警/命令/导出（待实现）
+│  ├─ db/                    # SQLite 持久化（待实现）
+│  └─ common/                # 公共类型与配置（待实现）
+├─ ui/                       # .ui 界面文件
+├─ resources/                # 资源文件
+├─ simulator/                # 独立 GUI 模拟器子工程
+└─ docs/                     # 项目实施计划、甘特图
+```
+
+## 5. 当前状态
+
+- [x] 工程骨架：可编译、可运行、主窗口与模拟器窗口可弹出
+- [ ] 通信层（TCP + 长度头分帧 + JSON）
+- [ ] Model/View 数据模型
+- [ ] 模拟器（12 房间、上报/心跳/应答/故障注入）
+- [ ] SQLite 持久化与历史
+- [ ] 告警、趋势曲线、导出
+- [ ] 测试与 Release 打包
+
+## 6. 文档
+
+- 项目实施计划：`docs/项目实施计划.md`
+- 开发计划甘特图：`docs/开发计划甘特图.xlsx`

@@ -1,0 +1,34 @@
+# Qt Creator
+*.user
+*.user.*
+*.autosave
+
+# Build output
+build/
+build-*/
+debug/
+release/
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.so
+Makefile
+Makefile.*
+*.pro.user
+
+# Generated
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.moc
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Temp
+*.tmp
+*.log
