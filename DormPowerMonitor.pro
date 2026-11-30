@@ -11,14 +11,36 @@ CONFIG += c++11
 
 DEFINES += QT_DEPRECATED_WARNINGS
 
-INCLUDEPATH += src
+INCLUDEPATH += src src/ui src/models
 
 SOURCES += \
     main.cpp \
-    src/ui/mainwindow.cpp
+    src/ui/mainwindow.cpp \
+    src/ui/pages/pagebase.cpp \
+    src/ui/pages/overviewpage.cpp \
+    src/ui/pages/devicemanagementpage.cpp \
+    src/ui/pages/roomdetailpage.cpp \
+    src/ui/pages/trendpage.cpp \
+    src/ui/pages/alarmpage.cpp \
+    src/ui/pages/historypage.cpp \
+    src/ui/pages/logpage.cpp \
+    src/ui/pages/settingspage.cpp \
+    src/models/devicemodel.cpp \
+    src/models/devicefilterproxymodel.cpp
 
 HEADERS += \
-    src/ui/mainwindow.h
+    src/ui/mainwindow.h \
+    src/ui/pages/pagebase.h \
+    src/ui/pages/overviewpage.h \
+    src/ui/pages/devicemanagementpage.h \
+    src/ui/pages/roomdetailpage.h \
+    src/ui/pages/trendpage.h \
+    src/ui/pages/alarmpage.h \
+    src/ui/pages/historypage.h \
+    src/ui/pages/logpage.h \
+    src/ui/pages/settingspage.h \
+    src/models/devicemodel.h \
+    src/models/devicefilterproxymodel.h
 
 FORMS += \
     ui/mainwindow.ui

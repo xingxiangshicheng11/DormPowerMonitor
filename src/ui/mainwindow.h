@@ -15,7 +15,12 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
+private slots:
+    void onNavChanged(int row);
+
 private:
+    void setupNavigation();
+
     Ui::MainWindow *ui;
 };
 
