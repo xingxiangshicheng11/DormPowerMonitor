@@ -18,6 +18,8 @@ class DeviceManagementPage : public PageBase
 public:
     explicit DeviceManagementPage(QWidget *parent = nullptr);
 
+    DeviceModel *deviceModel() const { return m_model; }
+
 private slots:
     void updateDeviceCount();
 

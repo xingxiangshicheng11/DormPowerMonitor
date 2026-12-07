@@ -77,3 +77,11 @@ OverviewPage::OverviewPage(QWidget *parent)
     alarmLayout->addWidget(alarmList);
     contentLayout()->addWidget(alarmGroup, 1);
 }
+
+void OverviewPage::setDeviceStats(int online, int total)
+{
+    if (m_onlineValue)
+        m_onlineValue->setText(QString::number(online));
+    if (m_roomValue)
+        m_roomValue->setText(QString::number(total));
+}

@@ -45,6 +45,7 @@ public:
                         int role = Qt::DisplayRole) const override;
 
     const DeviceInfo &deviceAt(int row) const;
+    QVector<DeviceInfo> devices() const { return m_devices; }
 
     void setDevices(const QVector<DeviceInfo> &devices);
     void upsertDevice(const DeviceInfo &device);

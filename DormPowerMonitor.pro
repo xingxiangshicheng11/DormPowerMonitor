@@ -29,7 +29,8 @@ SOURCES += \
     src/models/devicefilterproxymodel.cpp \
     src/network/framecodec.cpp \
     src/network/clientsession.cpp \
-    src/network/tcpserver.cpp
+    src/network/tcpserver.cpp \
+    src/services/deviceservice.cpp
 
 HEADERS += \
     src/ui/mainwindow.h \
@@ -47,6 +48,7 @@ HEADERS += \
     src/network/framecodec.h \
     src/network/clientsession.h \
     src/network/tcpserver.h \
+    src/services/deviceservice.h \
     src/common/protocol.h
 
 FORMS += \

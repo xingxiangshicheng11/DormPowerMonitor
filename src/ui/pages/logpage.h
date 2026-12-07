@@ -13,6 +13,8 @@ class LogPage : public PageBase
 public:
     explicit LogPage(QWidget *parent = nullptr);
 
+    void appendLog(const QString &text);
+
 private:
     QPlainTextEdit *m_logEdit = nullptr;
 };

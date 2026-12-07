@@ -13,6 +13,8 @@ class OverviewPage : public PageBase
 public:
     explicit OverviewPage(QWidget *parent = nullptr);
 
+    void setDeviceStats(int online, int total);
+
 private:
     QLabel *m_onlineValue = nullptr;
     QLabel *m_alarmValue = nullptr;

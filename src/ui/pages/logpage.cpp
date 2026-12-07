@@ -35,6 +35,7 @@ LogPage::LogPage(QWidget *parent)
 
     m_logEdit = new QPlainTextEdit(this);
     m_logEdit->setReadOnly(true);
+    m_logEdit->setMaximumBlockCount(800);
     m_logEdit->setPlaceholderText(
         QStringLiteral("暂无通信日志：TCP 接入后，设备上报与命令下发将在此显示。"));
     contentLayout()->addWidget(m_logEdit, 1);
@@ -43,4 +44,10 @@ LogPage::LogPage(QWidget *parent)
         QStringLiteral("日志包含原始 JSON 与解析字段，便于排查协议问题。"), this);
     hint->setStyleSheet(QStringLiteral("color:#999999;"));
     contentLayout()->addWidget(hint);
+}
+
+void LogPage::appendLog(const QString &text)
+{
+    if (m_logEdit)
+        m_logEdit->appendPlainText(text);
 }

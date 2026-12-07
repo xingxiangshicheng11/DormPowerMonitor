@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 #include <QString>
 
 #include "network/framecodec.h"
@@ -20,6 +21,14 @@ public:
 
     QString deviceId() const { return m_deviceId; }
     void setDeviceId(const QString &id) { m_deviceId = id; }
+
+    // 单个连接可能承载多个设备（网关式模拟器），记录其上报过的所有设备ID
+    void addDeviceId(const QString &id)
+    {
+        m_deviceIds.insert(id);
+        m_deviceId = id;
+    }
+    QSet<QString> deviceIds() const { return m_deviceIds; }
 
     QDateTime lastSeen() const { return m_lastSeen; }
     void touch() { m_lastSeen = QDateTime::currentDateTime(); }
@@ -46,6 +55,7 @@ private:
     QTcpSocket *m_socket = nullptr;
     FrameParser m_parser;
     QString m_deviceId;
+    QSet<QString> m_deviceIds;
     QDateTime m_lastSeen;
     QString m_peerAddress;
     quint16 m_peerPort = 0;
