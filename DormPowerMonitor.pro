@@ -26,7 +26,8 @@ SOURCES += \
     src/ui/pages/logpage.cpp \
     src/ui/pages/settingspage.cpp \
     src/models/devicemodel.cpp \
-    src/models/devicefilterproxymodel.cpp
+    src/models/devicefilterproxymodel.cpp \
+    src/network/framecodec.cpp
 
 HEADERS += \
     src/ui/mainwindow.h \
@@ -40,7 +41,9 @@ HEADERS += \
     src/ui/pages/logpage.h \
     src/ui/pages/settingspage.h \
     src/models/devicemodel.h \
-    src/models/devicefilterproxymodel.h
+    src/models/devicefilterproxymodel.h \
+    src/network/framecodec.h \
+    src/common/protocol.h
 
 FORMS += \
     ui/mainwindow.ui
