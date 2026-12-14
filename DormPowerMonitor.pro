@@ -33,6 +33,7 @@ SOURCES += \
     src/services/deviceservice.cpp \
     src/services/alarmservice.cpp \
     src/services/commandservice.cpp \
+    src/services/statisticsservice.cpp \
     src/export/exportservice.cpp \
     src/database/databasemanager.cpp \
     src/database/devicerepository.cpp \
@@ -60,6 +61,7 @@ HEADERS += \
     src/services/deviceservice.h \
     src/services/alarmservice.h \
     src/services/commandservice.h \
+    src/services/statisticsservice.h \
     src/export/exportservice.h \
     src/database/databasemanager.h \
     src/database/devicerepository.h \
