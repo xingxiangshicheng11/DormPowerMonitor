@@ -8,6 +8,7 @@ build/
 build-*/
 debug/
 release/
+dist/
 *.o
 *.obj
 *.exe

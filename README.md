@@ -2,14 +2,33 @@
 
 《Qt 应用程序开发》课程设计 · 2026 秋季 · 题库 #8（方向一：智能家居与环境物联网）
 
+> 安全说明：本课程设计仅使用低压/模拟数据与软件模拟器，不接触市电。
+
 ## 1. 项目简介
 
-对宿舍楼各房间用电参数进行集中监测、阈值告警、异常确认与数据导出，并提供可选远程处置命令。
-系统由 **Qt Widgets 监控端** 与 **独立 GUI 设备模拟器** 组成，通过 TCP + JSON 通信。
+系统对宿舍楼 12 个房间的用电参数进行集中监测、阈值告警、异常确认、历史查询与数据导出，并支持向设备下发控制命令（含 ACK 与超时处理）。
 
-> 安全说明：本课程设计仅使用低压/模拟数据，不接触市电。
+由两个独立程序组成，通过 TCP + JSON 通信：
 
-## 2. 开发环境
+- **DormPowerMonitor**：Qt Widgets 监控端（TCP 服务端 + SQLite + Qt Charts）。
+- **DormSimulator**：独立 GUI 设备模拟器（12 个虚拟房间节点，周期上报/心跳/命令应答/自动重连）。
+
+## 2. 功能清单
+
+- 主界面：顶部标题栏 + 左侧导航 + 8 个功能页 + 底部状态栏。
+- 设备接入与在线管理：TCP 监听 9000、多连接、注册、心跳（5s）、15s 超时离线、断线离线。
+- 实时监测：设备列表（`QAbstractTableModel` + `QSortFilterProxyModel` 搜索/在线过滤）。
+- 用电参数：电压、电流、功率、电量实时刷新。
+- 阈值告警：功率 > 1000W、电流 > 5A 触发；30s 冷却去重；确认/备注/关闭。
+- 历史查询：按房间与时间范围查询 SQLite 中的遥测数据。
+- 用电趋势：Qt Charts 绘制电压/电流/功率/电量曲线（按设备与时间窗）。
+- 房间用电排行：平均功率 Top 5。
+- 数据导出：CSV / JSON。
+- 命令下发：`get_status / set_limit / reset`，唯一 seq，ACK 匹配，5s 超时标记。
+- 数据持久化：SQLite 五表（devices/telemetry/alarms/commands/logs），启动恢复历史。
+- 模拟器：12 个虚拟设备、周期可配（500–10000ms）、心跳、命令应答、在线离线切换、自动重连、运行日志。
+
+## 3. 开发环境
 
 | 项 | 配置 |
 |---|---|
@@ -21,67 +40,97 @@
 
 Qt 安装路径参考：`E:\Qt\Qt5.12.11\5.12.11\mingw73_64`
 
-## 3. 构建与运行
+## 4. 构建与运行
 
 ### 方式一：Qt Creator（推荐）
 
-1. 打开 `DormPowerMonitor.pro`，选择 `Desktop Qt 5.12.11 MinGW 64-bit` 套件；
-2. 点击「构建 → 运行」，应弹出主窗口；
-3. 模拟器：单独打开 `simulator/DormSimulator.pro`，同样构建运行。
+1. 打开 `DormPowerMonitor.pro`，选择 `Desktop Qt 5.12.11 MinGW 64-bit`，构建运行监控端；
+2. 单独打开 `simulator/DormSimulator.pro`，构建运行模拟器；
+3. 监控端启动后自动监听 9000；模拟器点击"连接"即可看到 12 个设备实时数据。
 
 ### 方式二：命令行
 
 ```bat
-:: 将 Qt 与 MinGW 加入 PATH
 set PATH=E:\Qt\Qt5.12.11\5.12.11\mingw73_64\bin;E:\Qt\Qt5.12.11\Tools\mingw730_64\bin;%PATH%
 
-mkdir build && cd build
-qmake ..\DormPowerMonitor.pro
+:: 监控端
+qmake DormPowerMonitor.pro
+mingw32-make -j4
+
+:: 模拟器
+cd simulator
+qmake DormSimulator.pro
 mingw32-make -j4
 ```
 
-## 4. 目录结构
+### 方式三：Release 部署目录（免安装 Qt）
+
+工程根目录的 `dist/` 下为已用 `windeployqt` 部署好的可独立运行版本（本地产物，未纳入 Git）：
+
+- `dist/DormPowerMonitor/DormPowerMonitor.exe`
+- `dist/DormSimulator/DormSimulator.exe`
+
+已在移除 Qt PATH 的环境下验证可启动。
+
+## 5. 测试
+
+| 套件 | 目录 | 结果 |
+|---|---|---|
+| 分帧 | `tests/framecodec_test` | 5/5 PASS |
+| 网络 | `tests/net_test` | 11/11 PASS |
+| 端到端 | `tests/e2e_test` | 6/6 PASS |
+| 数据库/告警 | `tests/db_test` | 22/22 PASS |
+| M5（导出/排行/命令） | `tests/m5_test` | 18/18 PASS |
+
+在 Qt Creator 中分别打开各 `tests/*/*.pro` 构建运行即可。详见 `docs/test-report.md`。
+
+## 6. 数据存储
+
+- SQLite 文件：`QStandardPaths::AppDataLocation/dormpower.db`（Windows 典型路径 `C:\Users\<用户>\AppData\Roaming\DormCourse\DormPowerMonitor\dormpower.db`）。
+- 首次启动自动建表；删除该文件即可重置数据。
+- 详细表结构见 `docs/database.md`。
+
+## 7. 目录结构
 
 ```
 DormPowerMonitor/
-├─ DormPowerMonitor.pro      # 主工程
-├─ main.cpp                  # 入口
+├─ DormPowerMonitor.pro      # 监控端工程
+├─ main.cpp
 ├─ src/
-│  ├─ ui/                    # 主窗口及各页面
-│  ├─ network/               # 通信：分帧、TCP、会话、心跳（待实现）
-│  ├─ models/                # Model/View 数据模型（待实现）
-│  ├─ services/              # 业务：设备/告警/命令/统计（待实现）
-│  ├─ database/              # SQLite 持久化（待实现）
-│  ├─ charts/                # Qt Charts 趋势图（待实现）
-│  ├─ export/                # CSV/JSON 导出（待实现）
-│  └─ common/                # 公共类型、配置、日志（待实现）
-├─ ui/                       # .ui 界面文件
-├─ resources/                # 资源文件
-├─ simulator/                # 独立 GUI 模拟器子工程
-└─ docs/                     # 项目实施计划、甘特图
+│  ├─ ui/                    # 主窗口
+│  │  └─ pages/              # 8 个功能页（基类 PageBase）
+│  ├─ network/               # framecodec / clientsession / tcpserver
+│  ├─ models/                # DeviceModel / DeviceFilterProxyModel
+│  ├─ services/              # DeviceService / AlarmService / CommandService
+│  ├─ database/              # DatabaseManager 与 5 个 Repository
+│  ├─ export/                # ExportService（CSV/JSON）
+│  ├─ charts/                # 预留（趋势图在 pages/trendpage）
+│  └─ common/                # protocol.h
+├─ ui/mainwindow.ui
+├─ resources/
+├─ simulator/                # 独立模拟器子工程（VirtualDevice/TcpClient/SimulatorWindow）
+├─ tests/                    # 5 个自动化测试工程
+├─ docs/                     # 实施计划、甘特图、协议、数据库、测试报告、演示脚本、开发日志
+├─ dist/                     # Release 部署产物（本地，未入库）
+├─ AGENTS.md                 # 项目开发指导书
+├─ README.md
+└─ .gitignore / .gitattributes
 ```
 
-## 5. 当前状态
+## 8. 文档
 
-- [x] 工程骨架：可编译、可运行、主窗口与模拟器窗口可弹出
-- [x] 主界面：顶部标题栏 + 左侧导航 + 8 页切换 + 底部状态栏
-- [x] 设备数据模型：`QAbstractTableModel` + 搜索/在线过滤（ProxyModel）
-- [x] 通信层：TCP + 4 字节大端长度头分帧 + JSON
-- [x] 独立模拟器：12 个虚拟房间、周期上报/心跳/应答/在线离线切换/自动重连
-- [x] 监控端联动：设备实时刷新、在线/离线、总览统计、通信日志、自动监听 9000
-- [x] 自测：分帧 / 网络 / 端到端 / 数据库 / M5（导出/排行/命令）
-- [x] SQLite 持久化：5 表（devices/telemetry/alarms/commands/logs）+ 启动恢复
-- [x] 阈值告警：功率/电流超限触发、入库、确认/备注/关闭
-- [x] 历史查询页接入数据库
-- [x] Qt Charts 用电趋势（电压/电流/功率/电量，设备/时间窗）
-- [x] 房间用电排行（平均功率 Top 5）
-- [x] CSV/JSON 数据导出
-- [x] 命令下发（get_status / set_limit / reset）+ ACK 匹配 + 超时处理
-- [ ] Release 打包、报告与演示视频
-
-## 6. 文档
-
+- 通信协议：`docs/protocol.md`
+- 数据库设计：`docs/database.md`
+- 测试报告：`docs/test-report.md`
+- 演示脚本与截图清单：`docs/demo-script.md`
+- 开发日志：`docs/development-log.md`
 - 项目实施计划：`docs/项目实施计划.md`
 - 开发计划甘特图：`docs/开发计划甘特图.xlsx`
-- 通信协议说明：`docs/protocol.md`
-- 开发日志：`docs/development-log.md`
+
+## 9. 提交前待人工完成
+
+- [ ] 在 Qt Creator 中运行并目视确认界面/曲线/命令/告警/导出流程
+- [ ] 截取 3–5 张核心界面截图（见 `docs/demo-script.md` 清单）
+- [ ] 按统一模板撰写课程设计报告（补充截图、Git 记录、AI 使用记录）
+- [ ] 录制 3–5 分钟演示视频
+- [ ] 按 `学号-姓名-项目名称-...` 命名并打包提交材料
