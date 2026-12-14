@@ -6,6 +6,7 @@
 
 #include "database/telemetryrepository.h"
 #include "pagebase.h"
+#include "services/statisticsservice.h"
 
 #include <QtCharts/QChart>
 #include <QtCharts/QChartView>
@@ -17,6 +18,7 @@ QT_CHARTS_USE_NAMESPACE
 
 class QComboBox;
 class QLabel;
+class QTableWidget;
 class QTimer;
 
 // 用电趋势：基于数据库历史遥测，使用 Qt Charts 绘制曲线。
@@ -29,9 +31,11 @@ public:
 
     void setDevices(const QStringList &deviceIds);
     void setSeriesData(int metric, const QVector<TelemetryRecord> &records);
+    void setTimeOfUseStats(const QVector<TimeOfUseStat> &stats);
 
 signals:
     void trendQueryRequested(const QString &deviceId, int metric, int windowMinutes);
+    void timeOfUseQueryRequested();
 
 private slots:
     void requestRefresh();
@@ -48,6 +52,7 @@ private:
     QLineSeries *m_series = nullptr;
     QDateTimeAxis *m_axisX = nullptr;
     QValueAxis *m_axisY = nullptr;
+    QTableWidget *m_touTable = nullptr;
 };
 
 #endif // TRENDPAGE_H

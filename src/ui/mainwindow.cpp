@@ -23,6 +23,7 @@
 #include "services/alarmservice.h"
 #include "services/commandservice.h"
 #include "services/deviceservice.h"
+#include "services/statisticsservice.h"
 
 #include <QDateTime>
 #include <QFileDialog>
@@ -120,6 +121,7 @@ void MainWindow::setupNetworking()
 
     m_alarmService = new AlarmService(m_alarmRepo, this);
     m_commandService = new CommandService(m_server, m_commandRepo, this);
+    m_statisticsService = new StatisticsService(m_telemetryRepo, this);
 
     connect(m_server, &TcpServer::messageReceived,
             m_service, &DeviceService::handleMessage);
@@ -237,6 +239,20 @@ void MainWindow::setupNetworking()
                 }
                 m_trendPage->setSeriesData(metric, filtered);
             });
+    connect(m_trendPage, &TrendPage::timeOfUseQueryRequested, this, [this]() {
+        if (!m_statisticsService || !m_trendPage)
+            return;
+        const QDateTime end = QDateTime::currentDateTime();
+        const QDateTime start = end.addSecs(-24 * 3600);
+        QString error;
+        const QVector<TimeOfUseStat> stats =
+            m_statisticsService->timeOfUseStats(start, end, &error);
+        if (!error.isEmpty()) {
+            appendLog(QStringLiteral("分时统计查询失败：") + error);
+            return;
+        }
+        m_trendPage->setTimeOfUseStats(stats);
+    });
 
     // 历史查询与导出
     connect(m_historyPage, &HistoryPage::queryRequested, this,

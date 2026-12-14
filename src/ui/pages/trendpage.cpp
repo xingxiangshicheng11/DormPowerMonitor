@@ -2,10 +2,14 @@
 
 #include <QComboBox>
 #include <QDateTime>
+#include <QGroupBox>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
+#include <QTableWidget>
+#include <QTableWidgetItem>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -108,6 +112,23 @@ TrendPage::TrendPage(QWidget *parent)
     m_hintLabel->setStyleSheet(QStringLiteral("color:#999999;"));
     contentLayout()->addWidget(m_hintLabel);
 
+    auto *touGroup = new QGroupBox(
+        QStringLiteral("分时用电统计（峰 / 平 / 谷，最近 24 小时）"), this);
+    auto *touLayout = new QVBoxLayout(touGroup);
+    m_touTable = new QTableWidget(0, 5, touGroup);
+    m_touTable->setHorizontalHeaderLabels({QStringLiteral("时段"),
+                                           QStringLiteral("采样数"),
+                                           QStringLiteral("平均功率(W)"),
+                                           QStringLiteral("最大功率(W)"),
+                                           QStringLiteral("估算电量(kWh)")});
+    m_touTable->verticalHeader()->setVisible(false);
+    m_touTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_touTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_touTable->setSelectionMode(QAbstractItemView::NoSelection);
+    m_touTable->setMaximumHeight(150);
+    touLayout->addWidget(m_touTable);
+    contentLayout()->addWidget(touGroup);
+
     connect(refreshButton, &QPushButton::clicked, this, &TrendPage::requestRefresh);
     connect(m_metricCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, [this](int) { requestRefresh(); });
@@ -142,6 +163,24 @@ void TrendPage::requestRefresh()
     const int windowMinutes = m_windowCombo->currentData().toInt();
     emit trendQueryRequested(m_deviceCombo->currentText(),
                              m_metricCombo->currentIndex(), windowMinutes);
+    emit timeOfUseQueryRequested();
+}
+
+void TrendPage::setTimeOfUseStats(const QVector<TimeOfUseStat> &stats)
+{
+    if (!m_touTable)
+        return;
+
+    m_touTable->setRowCount(0);
+    for (const TimeOfUseStat &stat : stats) {
+        const int row = m_touTable->rowCount();
+        m_touTable->insertRow(row);
+        m_touTable->setItem(row, 0, new QTableWidgetItem(stat.period));
+        m_touTable->setItem(row, 1, new QTableWidgetItem(QString::number(stat.samples)));
+        m_touTable->setItem(row, 2, new QTableWidgetItem(QString::number(stat.avgPower, 'f', 1)));
+        m_touTable->setItem(row, 3, new QTableWidgetItem(QString::number(stat.maxPower, 'f', 1)));
+        m_touTable->setItem(row, 4, new QTableWidgetItem(QString::number(stat.energy, 'f', 3)));
+    }
 }
 
 void TrendPage::setSeriesData(int metric, const QVector<TelemetryRecord> &records)

@@ -16,6 +16,7 @@ class TcpServer;
 class DeviceService;
 class AlarmService;
 class CommandService;
+class StatisticsService;
 class OverviewPage;
 class DeviceManagementPage;
 class RoomDetailPage;
@@ -59,6 +60,7 @@ private:
     DeviceService *m_service = nullptr;
     AlarmService *m_alarmService = nullptr;
     CommandService *m_commandService = nullptr;
+    StatisticsService *m_statisticsService = nullptr;
     OverviewPage *m_overviewPage = nullptr;
     DeviceManagementPage *m_devicePage = nullptr;
     RoomDetailPage *m_roomDetailPage = nullptr;
