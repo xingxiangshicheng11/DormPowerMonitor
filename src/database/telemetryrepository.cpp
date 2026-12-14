@@ -108,3 +108,38 @@ QStringList TelemetryRepository::distinctRooms(QString *error) const
         rooms.append(query.value(0).toString());
     return rooms;
 }
+
+QVector<RoomRankRecord> TelemetryRepository::roomRanking(qint64 startMs, qint64 endMs,
+                                                         int limit, QString *error) const
+{
+    QVector<RoomRankRecord> result;
+    if (!m_db || !m_db->isOpen()) {
+        if (error)
+            *error = QStringLiteral("数据库未打开");
+        return result;
+    }
+
+    QSqlQuery query(m_db->database());
+    query.prepare(QStringLiteral(
+        "SELECT room, AVG(power), MAX(energy), COUNT(*) FROM telemetry"
+        " WHERE ts >= ? AND ts <= ? AND room IS NOT NULL AND room <> ''"
+        " GROUP BY room ORDER BY AVG(power) DESC LIMIT ?"));
+    query.addBindValue(startMs);
+    query.addBindValue(endMs);
+    query.addBindValue(limit);
+    if (!query.exec()) {
+        if (error)
+            *error = query.lastError().text();
+        return result;
+    }
+
+    while (query.next()) {
+        RoomRankRecord record;
+        record.room = query.value(0).toString();
+        record.avgPower = query.value(1).toDouble();
+        record.maxEnergy = query.value(2).toDouble();
+        record.samples = query.value(3).toInt();
+        result.append(record);
+    }
+    return result;
+}

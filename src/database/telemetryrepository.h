@@ -19,6 +19,14 @@ struct TelemetryRecord
     double energy = 0.0;
 };
 
+struct RoomRankRecord
+{
+    QString room;
+    double avgPower = 0.0;
+    double maxEnergy = 0.0;
+    int samples = 0;
+};
+
 class TelemetryRepository
 {
 public:
@@ -32,6 +40,9 @@ public:
                                    int limit = 500, QString *error = nullptr) const;
 
     QStringList distinctRooms(QString *error = nullptr) const;
+
+    QVector<RoomRankRecord> roomRanking(qint64 startMs, qint64 endMs,
+                                        int limit = 10, QString *error = nullptr) const;
 
 private:
     DatabaseManager *m_db = nullptr;

@@ -113,10 +113,13 @@ void DeviceService::handleMessage(ClientSession *session, const QJsonObject &mes
     if (type == QString::fromLatin1(Protocol::MsgType::Ack)) {
         const int seq = message.value(field(Protocol::Field::Seq)).toInt();
         const QJsonObject payload = message.value(field(Protocol::Field::Payload)).toObject();
+        const QString result = payload.value(field(Protocol::Field::Result)).toString();
+        const QString errorText = payload.value(field(Protocol::Field::Error)).toString();
         emit logMessage(QStringLiteral("ACK %1 seq=%2 result=%3")
                             .arg(deviceId)
                             .arg(seq)
-                            .arg(payload.value(field(Protocol::Field::Result)).toString()));
+                            .arg(result));
+        emit ackReceived(deviceId, seq, result, errorText);
         return;
     }
 

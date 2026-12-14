@@ -4,8 +4,11 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QListWidget>
+#include <QTableWidget>
+#include <QTableWidgetItem>
 #include <QVBoxLayout>
 
 namespace {
@@ -70,6 +73,21 @@ OverviewPage::OverviewPage(QWidget *parent)
     statusLayout->addWidget(statusHint);
     contentLayout()->addWidget(statusGroup);
 
+    auto *rankGroup = new QGroupBox(QStringLiteral("房间用电排行（平均功率 Top 5）"), this);
+    auto *rankLayout = new QVBoxLayout(rankGroup);
+    m_rankTable = new QTableWidget(0, 4, rankGroup);
+    m_rankTable->setHorizontalHeaderLabels({QStringLiteral("排名"), QStringLiteral("房间"),
+                                            QStringLiteral("平均功率(W)"),
+                                            QStringLiteral("采样数")});
+    m_rankTable->verticalHeader()->setVisible(false);
+    m_rankTable->horizontalHeader()->setStretchLastSection(true);
+    m_rankTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_rankTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_rankTable->setSelectionMode(QAbstractItemView::NoSelection);
+    m_rankTable->setMaximumHeight(170);
+    rankLayout->addWidget(m_rankTable);
+    contentLayout()->addWidget(rankGroup);
+
     auto *alarmGroup = new QGroupBox(QStringLiteral("最近告警"), this);
     auto *alarmLayout = new QVBoxLayout(alarmGroup);
     auto *alarmList = new QListWidget(alarmGroup);
@@ -92,4 +110,21 @@ void OverviewPage::setAlarmCount(int count)
 {
     if (m_alarmValue)
         m_alarmValue->setText(QString::number(count));
+}
+
+void OverviewPage::setRanking(const QVector<RoomRankRecord> &ranking)
+{
+    if (!m_rankTable)
+        return;
+    m_rankTable->setRowCount(0);
+    for (int i = 0; i < ranking.size(); ++i) {
+        const RoomRankRecord &record = ranking.at(i);
+        const int row = m_rankTable->rowCount();
+        m_rankTable->insertRow(row);
+        m_rankTable->setItem(row, 0, new QTableWidgetItem(QString::number(i + 1)));
+        m_rankTable->setItem(row, 1, new QTableWidgetItem(record.room));
+        m_rankTable->setItem(row, 2,
+                             new QTableWidgetItem(QString::number(record.avgPower, 'f', 1)));
+        m_rankTable->setItem(row, 3, new QTableWidgetItem(QString::number(record.samples)));
+    }
 }

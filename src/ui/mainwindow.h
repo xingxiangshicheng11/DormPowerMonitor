@@ -2,17 +2,24 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QVector>
+
+#include "database/telemetryrepository.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
 class QDateTime;
+class QTimer;
 class TcpServer;
 class DeviceService;
 class AlarmService;
+class CommandService;
 class OverviewPage;
 class DeviceManagementPage;
+class RoomDetailPage;
+class TrendPage;
 class LogPage;
 class AlarmPage;
 class HistoryPage;
@@ -40,16 +47,22 @@ private:
     void setupDatabase();
     void setupNetworking();
     void restorePersistedState();
+    void updateDeviceSelectors();
     void refreshAlarms();
+    void refreshRanking();
     void refreshHistory(const QString &room, const QDateTime &start, const QDateTime &end);
+    void exportHistory(bool csv);
     void appendLog(const QString &text);
 
     Ui::MainWindow *ui;
     TcpServer *m_server = nullptr;
     DeviceService *m_service = nullptr;
     AlarmService *m_alarmService = nullptr;
+    CommandService *m_commandService = nullptr;
     OverviewPage *m_overviewPage = nullptr;
     DeviceManagementPage *m_devicePage = nullptr;
+    RoomDetailPage *m_roomDetailPage = nullptr;
+    TrendPage *m_trendPage = nullptr;
     LogPage *m_logPage = nullptr;
     AlarmPage *m_alarmPage = nullptr;
     HistoryPage *m_historyPage = nullptr;
@@ -61,6 +74,9 @@ private:
     CommandRepository *m_commandRepo = nullptr;
     LogRepository *m_logRepo = nullptr;
     bool m_dbOk = false;
+
+    QTimer *m_rankTimer = nullptr;
+    QVector<TelemetryRecord> m_lastHistoryRecords;
 };
 
 #endif // MAINWINDOW_H

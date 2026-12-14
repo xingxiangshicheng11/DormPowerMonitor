@@ -28,6 +28,8 @@ public:
 signals:
     void statsChanged(int online, int total, double totalEnergy);
     void telemetryUpdated(const DeviceInfo &info);
+    void ackReceived(const QString &deviceId, int seq, const QString &result,
+                     const QString &error);
     void logMessage(const QString &text);
 
 private slots:

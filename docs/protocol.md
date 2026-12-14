@@ -87,9 +87,11 @@ TCP 是字节流，不保证一次 `read` 对应一条消息，必须自行分�
 ```json
 {
   "device_id": "A101",
+  "msg_type": "command",
   "command": "set_limit",
-  "params": { "power_limit": 800 },
-  "seq": 100
+  "params": { "power_limit": 0 },
+  "seq": 100,
+  "timestamp": 1796100006000
 }
 ```
 

@@ -32,6 +32,8 @@ SOURCES += \
     src/network/tcpserver.cpp \
     src/services/deviceservice.cpp \
     src/services/alarmservice.cpp \
+    src/services/commandservice.cpp \
+    src/export/exportservice.cpp \
     src/database/databasemanager.cpp \
     src/database/devicerepository.cpp \
     src/database/telemetryrepository.cpp \
@@ -57,6 +59,8 @@ HEADERS += \
     src/network/tcpserver.h \
     src/services/deviceservice.h \
     src/services/alarmservice.h \
+    src/services/commandservice.h \
+    src/export/exportservice.h \
     src/database/databasemanager.h \
     src/database/devicerepository.h \
     src/database/telemetryrepository.h \

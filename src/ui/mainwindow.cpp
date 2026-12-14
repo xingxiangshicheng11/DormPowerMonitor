@@ -8,6 +8,8 @@
 #include "database/devicerepository.h"
 #include "database/logrepository.h"
 #include "database/telemetryrepository.h"
+#include "export/exportservice.h"
+#include "models/devicemodel.h"
 #include "network/clientsession.h"
 #include "network/tcpserver.h"
 #include "pages/alarmpage.h"
@@ -19,14 +21,18 @@
 #include "pages/settingspage.h"
 #include "pages/trendpage.h"
 #include "services/alarmservice.h"
+#include "services/commandservice.h"
 #include "services/deviceservice.h"
 
 #include <QDateTime>
+#include <QFileDialog>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QStackedWidget>
 #include <QStatusBar>
+#include <QStringList>
+#include <QTimer>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -52,14 +58,16 @@ void MainWindow::setupNavigation()
 {
     m_overviewPage = new OverviewPage(this);
     m_devicePage = new DeviceManagementPage(this);
+    m_roomDetailPage = new RoomDetailPage(this);
+    m_trendPage = new TrendPage(this);
     m_logPage = new LogPage(this);
     m_alarmPage = new AlarmPage(this);
     m_historyPage = new HistoryPage(this);
 
     ui->stackedWidget->addWidget(m_overviewPage);
     ui->stackedWidget->addWidget(m_devicePage);
-    ui->stackedWidget->addWidget(new RoomDetailPage(this));
-    ui->stackedWidget->addWidget(new TrendPage(this));
+    ui->stackedWidget->addWidget(m_roomDetailPage);
+    ui->stackedWidget->addWidget(m_trendPage);
     ui->stackedWidget->addWidget(m_alarmPage);
     ui->stackedWidget->addWidget(m_historyPage);
     ui->stackedWidget->addWidget(m_logPage);
@@ -111,6 +119,7 @@ void MainWindow::setupNetworking()
         m_service->setRepositories(m_deviceRepo, m_telemetryRepo);
 
     m_alarmService = new AlarmService(m_alarmRepo, this);
+    m_commandService = new CommandService(m_server, m_commandRepo, this);
 
     connect(m_server, &TcpServer::messageReceived,
             m_service, &DeviceService::handleMessage);
@@ -118,6 +127,8 @@ void MainWindow::setupNetworking()
             m_service, &DeviceService::handleSessionClosed);
     connect(m_service, &DeviceService::telemetryUpdated,
             m_alarmService, &AlarmService::checkTelemetry);
+    connect(m_service, &DeviceService::ackReceived,
+            m_commandService, &CommandService::handleAck);
 
     connect(m_server, &TcpServer::logMessage, this, [this](const QString &text) {
         appendLog(text);
@@ -140,6 +151,10 @@ void MainWindow::setupNetworking()
                 if (m_overviewPage)
                     m_overviewPage->setDeviceStats(online, total, totalEnergy);
             });
+    connect(m_service, &DeviceService::telemetryUpdated, this, [this](const DeviceInfo &info) {
+        if (m_roomDetailPage && m_roomDetailPage->currentDeviceId() == info.deviceId)
+            m_roomDetailPage->showDeviceInfo(info);
+    });
 
     connect(m_alarmService, &AlarmService::logMessage, this, [this](const QString &text) {
         appendLog(text);
@@ -170,10 +185,85 @@ void MainWindow::setupNetworking()
             m_alarmService->closeAlarm(id);
     });
 
+    // 命令下发与 ACK
+    connect(m_commandService, &CommandService::logMessage, this, [this](const QString &text) {
+        appendLog(text);
+    });
+    connect(m_commandService, &CommandService::commandResult, this,
+            [this](const QString &deviceId, int seq, const QString &status,
+                   const QString &message) {
+                if (m_roomDetailPage) {
+                    m_roomDetailPage->appendCommandResult(
+                        QStringLiteral("seq=%1 设备=%2 状态=%3 %4")
+                            .arg(seq).arg(deviceId, status, message));
+                }
+                statusBar()->showMessage(QStringLiteral("命令 %1：%2").arg(seq).arg(status), 4000);
+            });
+    connect(m_roomDetailPage, &RoomDetailPage::commandRequested, this,
+            [this](const QString &deviceId, const QString &command, const QJsonObject &params) {
+                if (m_commandService && !m_commandService->sendCommand(deviceId, command, params))
+                    appendLog(QStringLiteral("命令发送失败：") + command);
+            });
+    connect(m_roomDetailPage, &RoomDetailPage::deviceSelectionChanged, this,
+            [this](const QString &deviceId) {
+                const QVector<DeviceInfo> devices = m_devicePage->deviceModel()->devices();
+                for (const DeviceInfo &device : devices) {
+                    if (device.deviceId == deviceId) {
+                        m_roomDetailPage->showDeviceInfo(device);
+                        break;
+                    }
+                }
+            });
+
+    // 趋势曲线
+    connect(m_trendPage, &TrendPage::trendQueryRequested, this,
+            [this](const QString &deviceId, int metric, int windowMinutes) {
+                if (!m_dbOk || !m_telemetryRepo)
+                    return;
+                const QDateTime end = QDateTime::currentDateTime();
+                const QDateTime start = end.addSecs(-windowMinutes * 60);
+                QString error;
+                const QVector<TelemetryRecord> all = m_telemetryRepo->query(
+                    QString(), start.toMSecsSinceEpoch(), end.toMSecsSinceEpoch(),
+                    1000, &error);
+                if (!error.isEmpty()) {
+                    appendLog(QStringLiteral("趋势查询失败：") + error);
+                    return;
+                }
+                QVector<TelemetryRecord> filtered;
+                for (const TelemetryRecord &record : all) {
+                    if (record.deviceId == deviceId)
+                        filtered.append(record);
+                }
+                m_trendPage->setSeriesData(metric, filtered);
+            });
+
+    // 历史查询与导出
     connect(m_historyPage, &HistoryPage::queryRequested, this,
             [this](const QString &room, const QDateTime &start, const QDateTime &end) {
                 refreshHistory(room, start, end);
             });
+    connect(m_historyPage, &HistoryPage::exportCsvRequested, this, [this]() {
+        exportHistory(true);
+    });
+    connect(m_historyPage, &HistoryPage::exportJsonRequested, this, [this]() {
+        exportHistory(false);
+    });
+
+    // 设备下拉联动
+    DeviceModel *model = m_devicePage->deviceModel();
+    connect(model, &QAbstractItemModel::rowsInserted, this,
+            [this](const QModelIndex &, int, int) { updateDeviceSelectors(); });
+    connect(model, &QAbstractItemModel::rowsRemoved, this,
+            [this](const QModelIndex &, int, int) { updateDeviceSelectors(); });
+    connect(model, &QAbstractItemModel::modelReset, this,
+            &MainWindow::updateDeviceSelectors);
+
+    // 排行定时刷新
+    m_rankTimer = new QTimer(this);
+    m_rankTimer->setInterval(5000);
+    connect(m_rankTimer, &QTimer::timeout, this, &MainWindow::refreshRanking);
+    m_rankTimer->start();
 
     m_server->start(Protocol::kDefaultPort);
     updateConnectionStatus();
@@ -202,6 +292,8 @@ void MainWindow::restorePersistedState()
         m_historyPage->setRooms(m_telemetryRepo->distinctRooms());
 
     refreshAlarms();
+    updateDeviceSelectors();
+    refreshRanking();
 
     if (m_overviewPage) {
         m_overviewPage->setDeviceStats(0, devices.size(), totalEnergy);
@@ -211,11 +303,41 @@ void MainWindow::restorePersistedState()
         appendLog(QStringLiteral("已从数据库恢复 %1 台设备的历史信息").arg(devices.size()));
 }
 
+void MainWindow::updateDeviceSelectors()
+{
+    if (!m_devicePage)
+        return;
+
+    QStringList ids;
+    const QVector<DeviceInfo> devices = m_devicePage->deviceModel()->devices();
+    for (const DeviceInfo &device : devices)
+        ids.append(device.deviceId);
+
+    if (m_trendPage)
+        m_trendPage->setDevices(ids);
+    if (m_roomDetailPage)
+        m_roomDetailPage->setDevices(ids);
+}
+
 void MainWindow::refreshAlarms()
 {
     if (!m_alarmPage || !m_alarmService)
         return;
     m_alarmPage->setAlarms(m_alarmService->alarms());
+}
+
+void MainWindow::refreshRanking()
+{
+    if (!m_dbOk || !m_telemetryRepo || !m_overviewPage)
+        return;
+    const QDateTime end = QDateTime::currentDateTime();
+    const QDateTime start = end.addSecs(-24 * 3600);
+    QString error;
+    const QVector<RoomRankRecord> ranking =
+        m_telemetryRepo->roomRanking(start.toMSecsSinceEpoch(),
+                                     end.toMSecsSinceEpoch(), 5, &error);
+    if (error.isEmpty())
+        m_overviewPage->setRanking(ranking);
 }
 
 void MainWindow::refreshHistory(const QString &room, const QDateTime &start,
@@ -232,7 +354,41 @@ void MainWindow::refreshHistory(const QString &room, const QDateTime &start,
         appendLog(QStringLiteral("历史查询失败：") + error);
         return;
     }
+    m_lastHistoryRecords = records;
     m_historyPage->setHistory(records);
+}
+
+void MainWindow::exportHistory(bool csv)
+{
+    if (m_lastHistoryRecords.isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("提示"),
+                                 QStringLiteral("请先查询历史数据再导出。"));
+        return;
+    }
+
+    const QString stamp = QDateTime::currentDateTime()
+                              .toString(QStringLiteral("yyyyMMdd_HHmmss"));
+    const QString defaultName =
+        QStringLiteral("telemetry_%1.%2")
+            .arg(stamp, csv ? QStringLiteral("csv") : QStringLiteral("json"));
+    const QString filter = csv ? QStringLiteral("CSV 文件 (*.csv)")
+                               : QStringLiteral("JSON 文件 (*.json)");
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("导出历史遥测"), defaultName, filter);
+    if (path.isEmpty())
+        return;
+
+    QString error;
+    const bool ok = csv ? ExportService::exportCsv(path, m_lastHistoryRecords, &error)
+                        : ExportService::exportJson(path, m_lastHistoryRecords, &error);
+    if (ok) {
+        appendLog(QStringLiteral("历史数据已导出：") + path);
+        QMessageBox::information(this, QStringLiteral("导出成功"),
+                                 QStringLiteral("已导出到：\n") + path);
+    } else {
+        appendLog(QStringLiteral("导出失败：") + error);
+        QMessageBox::warning(this, QStringLiteral("导出失败"), error);
+    }
 }
 
 void MainWindow::appendLog(const QString &text)

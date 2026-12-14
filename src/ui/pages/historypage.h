@@ -27,6 +27,8 @@ public:
 
 signals:
     void queryRequested(const QString &room, const QDateTime &start, const QDateTime &end);
+    void exportCsvRequested();
+    void exportJsonRequested();
 
 private slots:
     void onQueryClicked();

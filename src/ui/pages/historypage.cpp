@@ -33,11 +33,7 @@ HistoryPage::HistoryPage(QWidget *parent)
 
     m_queryButton = new QPushButton(QStringLiteral("查询"), this);
     m_csvButton = new QPushButton(QStringLiteral("导出 CSV"), this);
-    m_csvButton->setEnabled(false);
-    m_csvButton->setToolTip(QStringLiteral("待导出阶段实现"));
     m_jsonButton = new QPushButton(QStringLiteral("导出 JSON"), this);
-    m_jsonButton->setEnabled(false);
-    m_jsonButton->setToolTip(QStringLiteral("待导出阶段实现"));
 
     toolbar->addWidget(m_roomFilter);
     toolbar->addWidget(m_startEdit);
@@ -69,6 +65,8 @@ HistoryPage::HistoryPage(QWidget *parent)
     contentLayout()->addWidget(m_hintLabel);
 
     connect(m_queryButton, &QPushButton::clicked, this, &HistoryPage::onQueryClicked);
+    connect(m_csvButton, &QPushButton::clicked, this, &HistoryPage::exportCsvRequested);
+    connect(m_jsonButton, &QPushButton::clicked, this, &HistoryPage::exportJsonRequested);
 }
 
 void HistoryPage::setRooms(const QStringList &rooms)

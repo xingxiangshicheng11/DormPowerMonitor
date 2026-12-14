@@ -106,7 +106,42 @@ ALL DB TESTS PASSED
 - 数据库/告警/历史查询：已实现、已编译、已运行、已测试。
 - 尚未最终验收（Charts/导出/命令 UI/Release/报告待后续）。
 
-## 待办（M5–M6）
+## M5 图表、导出与命令
 
-- M5：Qt Charts 趋势、房间排行/分时统计、CSV/JSON 导出、命令下发与 ACK 匹配/超时。
-- M6：测试、Release、报告、视频。
+### 已实现
+
+- Qt Charts 趋势页：电压/电流/功率/电量曲线，按设备与时间窗（10/30/60 分钟）查询，自动刷新。
+- 房间用电排行：按平均功率 Top 5，总览页展示，定时刷新。
+- CSV/JSON 导出：历史查询结果导出，含 UTF-8 BOM、成功/失败提示。
+- 命令下发：`get_status / set_limit / reset`，命令带唯一 seq，写入 commands 表。
+- ACK 匹配：按 device_id + seq 匹配，更新状态为 ack/failed。
+- 超时处理：5 秒无应答标记 timeout。
+- 设备详情页：设备选择、实时参数、命令按钮、应答记录。
+- 过程中修复：命令消息缺少 `msg_type: "command"` 字段（由 m5_test 发现）。
+
+### 测试记录
+
+M5 自测（`tests/m5_test`，18 项）：
+
+```
+PASS  csv export success / csv content correct / csv row count
+PASS  json export success / json content correct
+PASS  room ranking by avg power
+PASS  server started / simulator client connected / device registered
+PASS  send command / simulator received command
+PASS  ack matched command / ack status persisted
+PASS  send command for timeout / command pending
+PASS  command timeout detected / timeout status persisted
+ALL M5 TESTS PASSED
+```
+
+回归：分帧 5/5、网络 11/11、端到端 6/6、数据库 22/22 全部 PASS。
+
+### 状态
+
+- 图表/排行/导出/命令 ACK：已实现、已编译、已运行、已测试。
+- 尚未最终验收（Release 打包、报告、视频待 M6）。
+
+## 待办（M6）
+
+- M6：系统测试、Release 构建、README、报告、演示视频。
