@@ -1,6 +1,8 @@
 #include "deviceservice.h"
 
 #include "common/protocol.h"
+#include "database/devicerepository.h"
+#include "database/telemetryrepository.h"
 #include "network/clientsession.h"
 
 #include <QDateTime>
@@ -24,6 +26,13 @@ DeviceService::DeviceService(DeviceModel *model, QObject *parent)
     m_heartbeatTimer->setInterval(3000);
     connect(m_heartbeatTimer, &QTimer::timeout, this, &DeviceService::checkHeartbeats);
     m_heartbeatTimer->start();
+}
+
+void DeviceService::setRepositories(DeviceRepository *deviceRepo,
+                                    TelemetryRepository *telemetryRepo)
+{
+    m_deviceRepo = deviceRepo;
+    m_telemetryRepo = telemetryRepo;
 }
 
 void DeviceService::handleMessage(ClientSession *session, const QJsonObject &message)
@@ -67,6 +76,17 @@ void DeviceService::handleMessage(ClientSession *session, const QJsonObject &mes
         info.online = true;
         info.lastSeen = QDateTime::currentDateTime();
         applyDevice(info);
+
+        if (m_telemetryRepo) {
+            QString error;
+            if (!m_telemetryRepo->insert(info.deviceId, info.room,
+                                         info.lastSeen.toMSecsSinceEpoch(),
+                                         info.voltage, info.current, info.power, info.energy,
+                                         &error)) {
+                emit logMessage(QStringLiteral("遥测入库失败：") + error);
+            }
+        }
+        emit telemetryUpdated(info);
 
         emit logMessage(QStringLiteral("遥测 %1  U=%2V I=%3A P=%4W")
                             .arg(deviceId)
@@ -156,11 +176,19 @@ void DeviceService::applyDevice(const DeviceInfo &info)
 {
     m_model->upsertDevice(info);
 
+    if (m_deviceRepo) {
+        QString error;
+        if (!m_deviceRepo->upsertDevice(info, &error))
+            emit logMessage(QStringLiteral("设备入库失败：") + error);
+    }
+
     int online = 0;
+    double totalEnergy = 0.0;
     const QVector<DeviceInfo> all = m_model->devices();
     for (const DeviceInfo &device : all) {
         if (device.online)
             ++online;
+        totalEnergy += device.energy;
     }
-    emit statsChanged(online, all.size());
+    emit statsChanged(online, all.size(), totalEnergy);
 }

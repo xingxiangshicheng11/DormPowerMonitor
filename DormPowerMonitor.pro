@@ -30,7 +30,14 @@ SOURCES += \
     src/network/framecodec.cpp \
     src/network/clientsession.cpp \
     src/network/tcpserver.cpp \
-    src/services/deviceservice.cpp
+    src/services/deviceservice.cpp \
+    src/services/alarmservice.cpp \
+    src/database/databasemanager.cpp \
+    src/database/devicerepository.cpp \
+    src/database/telemetryrepository.cpp \
+    src/database/alarmrepository.cpp \
+    src/database/commandrepository.cpp \
+    src/database/logrepository.cpp
 
 HEADERS += \
     src/ui/mainwindow.h \
@@ -49,6 +56,13 @@ HEADERS += \
     src/network/clientsession.h \
     src/network/tcpserver.h \
     src/services/deviceservice.h \
+    src/services/alarmservice.h \
+    src/database/databasemanager.h \
+    src/database/devicerepository.h \
+    src/database/telemetryrepository.h \
+    src/database/alarmrepository.h \
+    src/database/commandrepository.h \
+    src/database/logrepository.h \
     src/common/protocol.h
 
 FORMS += \

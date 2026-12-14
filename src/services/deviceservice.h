@@ -8,9 +8,11 @@
 #include "models/devicemodel.h"
 
 class ClientSession;
+class DeviceRepository;
+class TelemetryRepository;
 class QTimer;
 
-// 处理来自设备的协议消息，更新 DeviceModel，判断在线/离线并记录日志。
+// 处理来自设备的协议消息，更新 DeviceModel，判断在线/离线并持久化设备与遥测。
 class DeviceService : public QObject
 {
     Q_OBJECT
@@ -18,11 +20,14 @@ class DeviceService : public QObject
 public:
     explicit DeviceService(DeviceModel *model, QObject *parent = nullptr);
 
+    void setRepositories(DeviceRepository *deviceRepo, TelemetryRepository *telemetryRepo);
+
     void handleMessage(ClientSession *session, const QJsonObject &message);
     void handleSessionClosed(ClientSession *session);
 
 signals:
-    void statsChanged(int online, int total);
+    void statsChanged(int online, int total, double totalEnergy);
+    void telemetryUpdated(const DeviceInfo &info);
     void logMessage(const QString &text);
 
 private slots:
@@ -34,6 +39,8 @@ private:
 
     DeviceModel *m_model = nullptr;
     QTimer *m_heartbeatTimer = nullptr;
+    DeviceRepository *m_deviceRepo = nullptr;
+    TelemetryRepository *m_telemetryRepo = nullptr;
 };
 
 #endif // DEVICESERVICE_H

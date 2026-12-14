@@ -1,4 +1,4 @@
-QT += core gui network
+QT += core gui network sql
 
 CONFIG += console c++11
 CONFIG -= app_bundle
@@ -14,7 +14,10 @@ SOURCES += \
     ../../src/network/clientsession.cpp \
     ../../src/network/tcpserver.cpp \
     ../../src/models/devicemodel.cpp \
-    ../../src/services/deviceservice.cpp
+    ../../src/services/deviceservice.cpp \
+    ../../src/database/databasemanager.cpp \
+    ../../src/database/devicerepository.cpp \
+    ../../src/database/telemetryrepository.cpp
 
 HEADERS += \
     ../../src/network/framecodec.h \
@@ -22,4 +25,7 @@ HEADERS += \
     ../../src/network/tcpserver.h \
     ../../src/models/devicemodel.h \
     ../../src/services/deviceservice.h \
+    ../../src/database/databasemanager.h \
+    ../../src/database/devicerepository.h \
+    ../../src/database/telemetryrepository.h \
     ../../src/common/protocol.h

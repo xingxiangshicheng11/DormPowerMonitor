@@ -73,8 +73,40 @@ ALL E2E TESTS PASSED
 - 通信链路：已实现、已编译、已运行、已测试。
 - 尚未进入最终验收（数据库/图表/告警/导出/报告的完整流程待后续阶段）。
 
-## 待办（M4–M6）
+## M4 数据库与核心业务
 
-- M4：SQLite 持久化、历史查询、告警确认。
-- M5：Qt Charts、导出、命令下发与 ACK 匹配/超时。
+### 已实现
+
+- 数据库管理器与 SQLite 五表：`devices / telemetry / alarms / commands / logs`（含主键、索引）。
+- 仓储层：`DeviceRepository / TelemetryRepository / AlarmRepository / CommandRepository / LogRepository`。
+- `DeviceService` 写入设备与遥测；`AlarmService` 阈值告警（功率 > 1000W、电流 > 5A，冷却 30s）、确认/备注/关闭。
+- 告警中心页：列表、等级筛选、确认/备注/关闭（写库并刷新）。
+- 历史查询页：按房间与时间范围查询数据库并展示。
+- 启动恢复：重新打开程序时加载历史设备、告警、房间列表。
+- 数据库错误有提示（QMessageBox + 日志）。
+
+### 测试记录
+
+数据库/告警自测（`tests/db_test`，22 项）：
+
+```
+PASS  open database and create schema
+PASS  device upsert / loaded
+PASS  telemetry insert x3 / query by room / distinct rooms
+PASS  alarm raised on over power / cooldown / confirm / note / close
+PASS  command insert / ack update / log insert
+PASS  reopen database / device persisted / telemetry persisted / alarm persisted
+ALL DB TESTS PASSED
+```
+
+回归：分帧 5/5、网络 11/11、端到端 6/6 全部 PASS。
+
+### 状态
+
+- 数据库/告警/历史查询：已实现、已编译、已运行、已测试。
+- 尚未最终验收（Charts/导出/命令 UI/Release/报告待后续）。
+
+## 待办（M5–M6）
+
+- M5：Qt Charts 趋势、房间排行/分时统计、CSV/JSON 导出、命令下发与 ACK 匹配/超时。
 - M6：测试、Release、报告、视频。

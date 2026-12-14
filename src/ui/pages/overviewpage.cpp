@@ -52,9 +52,9 @@ OverviewPage::OverviewPage(QWidget *parent)
     cards->setSpacing(12);
     cards->addWidget(makeStatCard(QStringLiteral("在线设备"), QStringLiteral("0"),
                                   &m_onlineValue, this));
-    cards->addWidget(makeStatCard(QStringLiteral("今日告警"), QStringLiteral("0"),
+    cards->addWidget(makeStatCard(QStringLiteral("未确认告警"), QStringLiteral("0"),
                                   &m_alarmValue, this));
-    cards->addWidget(makeStatCard(QStringLiteral("今日用电 (kWh)"), QStringLiteral("0.00"),
+    cards->addWidget(makeStatCard(QStringLiteral("累计用电 (kWh)"), QStringLiteral("0.00"),
                                   &m_energyValue, this));
     cards->addWidget(makeStatCard(QStringLiteral("接入房间"), QStringLiteral("0"),
                                   &m_roomValue, this));
@@ -78,10 +78,18 @@ OverviewPage::OverviewPage(QWidget *parent)
     contentLayout()->addWidget(alarmGroup, 1);
 }
 
-void OverviewPage::setDeviceStats(int online, int total)
+void OverviewPage::setDeviceStats(int online, int total, double totalEnergy)
 {
     if (m_onlineValue)
         m_onlineValue->setText(QString::number(online));
     if (m_roomValue)
         m_roomValue->setText(QString::number(total));
+    if (m_energyValue)
+        m_energyValue->setText(QString::number(totalEnergy, 'f', 2));
+}
+
+void OverviewPage::setAlarmCount(int count)
+{
+    if (m_alarmValue)
+        m_alarmValue->setText(QString::number(count));
 }
