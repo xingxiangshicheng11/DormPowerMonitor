@@ -64,6 +64,7 @@ void MainWindow::setupNavigation()
     m_logPage = new LogPage(this);
     m_alarmPage = new AlarmPage(this);
     m_historyPage = new HistoryPage(this);
+    m_settingsPage = new SettingsPage(this);
 
     ui->stackedWidget->addWidget(m_overviewPage);
     ui->stackedWidget->addWidget(m_devicePage);
@@ -72,7 +73,7 @@ void MainWindow::setupNavigation()
     ui->stackedWidget->addWidget(m_alarmPage);
     ui->stackedWidget->addWidget(m_historyPage);
     ui->stackedWidget->addWidget(m_logPage);
-    ui->stackedWidget->addWidget(new SettingsPage(this));
+    ui->stackedWidget->addWidget(m_settingsPage);
 
     ui->navList->addItems({QStringLiteral("总览看板"),
                            QStringLiteral("设备管理"),
@@ -122,6 +123,44 @@ void MainWindow::setupNetworking()
     m_alarmService = new AlarmService(m_alarmRepo, this);
     m_commandService = new CommandService(m_server, m_commandRepo, this);
     m_statisticsService = new StatisticsService(m_telemetryRepo, this);
+
+    const AppSettings settings = m_config.load();
+    m_alarmService->setThresholds(settings.powerLimitW, settings.currentLimitA);
+    m_service->setOfflineTimeoutMs(settings.offlineTimeoutSec * 1000);
+    if (m_settingsPage) {
+        m_settingsPage->setValues(settings.listenPort, settings.offlineTimeoutSec,
+                                  settings.powerLimitW, settings.currentLimitA);
+        connect(m_settingsPage, &SettingsPage::applyRequested, this,
+                [this](int port, int timeoutSec, double power, double current) {
+                    AppSettings updated;
+                    updated.listenPort = port;
+                    updated.offlineTimeoutSec = timeoutSec;
+                    updated.powerLimitW = power;
+                    updated.currentLimitA = current;
+                    QString error;
+                    if (!m_config.save(updated, &error)) {
+                        QMessageBox::warning(this, QStringLiteral("保存设置失败"), error);
+                        return;
+                    }
+                    m_alarmService->setThresholds(power, current);
+                    m_service->setOfflineTimeoutMs(timeoutSec * 1000);
+                    if (!m_server->isListening()
+                        || m_server->port() != static_cast<quint16>(port)) {
+                        m_server->stop();
+                        if (!m_server->start(static_cast<quint16>(port))) {
+                            QMessageBox::warning(
+                                this, QStringLiteral("监听失败"),
+                                QStringLiteral("无法监听端口 %1，请检查端口是否被占用。").arg(port));
+                        }
+                        updateConnectionStatus();
+                    }
+                    appendLog(QStringLiteral(
+                        "设置已保存并生效：端口=%1 离线超时=%2s 功率阈值=%3W 电流阈值=%4A")
+                        .arg(port).arg(timeoutSec).arg(power, 0, 'f', 1).arg(current, 0, 'f', 1));
+                    QMessageBox::information(this, QStringLiteral("设置"),
+                                             QStringLiteral("设置已保存并生效。"));
+                });
+    }
 
     connect(m_server, &TcpServer::messageReceived,
             m_service, &DeviceService::handleMessage);
@@ -281,7 +320,7 @@ void MainWindow::setupNetworking()
     connect(m_rankTimer, &QTimer::timeout, this, &MainWindow::refreshRanking);
     m_rankTimer->start();
 
-    m_server->start(Protocol::kDefaultPort);
+    m_server->start(static_cast<quint16>(settings.listenPort));
     updateConnectionStatus();
     restorePersistedState();
 }

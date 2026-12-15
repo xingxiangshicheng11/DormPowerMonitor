@@ -4,57 +4,70 @@
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
 SettingsPage::SettingsPage(QWidget *parent)
     : PageBase(QStringLiteral("系统设置"),
-               QStringLiteral("监听端口、心跳周期与告警阈值；本阶段仅在本次运行中生效，持久化将在数据库阶段接入。"),
+               QStringLiteral("监听端口、离线超时与告警阈值；保存后写入配置文件并立即生效。"),
                parent)
 {
     auto *group = new QGroupBox(QStringLiteral("运行参数"), this);
     auto *form = new QFormLayout(group);
 
-    auto *portSpin = new QSpinBox(group);
-    portSpin->setRange(1000, 65535);
-    portSpin->setValue(9000);
-    form->addRow(QStringLiteral("TCP 监听端口"), portSpin);
+    m_portSpin = new QSpinBox(group);
+    m_portSpin->setRange(1000, 65535);
+    m_portSpin->setValue(9000);
+    form->addRow(QStringLiteral("TCP 监听端口"), m_portSpin);
 
-    auto *heartbeatSpin = new QSpinBox(group);
-    heartbeatSpin->setRange(1, 3600);
-    heartbeatSpin->setValue(10);
-    heartbeatSpin->setSuffix(QStringLiteral(" 秒"));
-    form->addRow(QStringLiteral("心跳周期"), heartbeatSpin);
+    m_timeoutSpin = new QSpinBox(group);
+    m_timeoutSpin->setRange(1, 3600);
+    m_timeoutSpin->setValue(15);
+    m_timeoutSpin->setSuffix(QStringLiteral(" 秒"));
+    form->addRow(QStringLiteral("离线超时"), m_timeoutSpin);
 
-    auto *powerSpin = new QDoubleSpinBox(group);
-    powerSpin->setRange(0.0, 100000.0);
-    powerSpin->setValue(1000.0);
-    powerSpin->setSuffix(QStringLiteral(" W"));
-    form->addRow(QStringLiteral("功率告警阈值"), powerSpin);
+    m_powerSpin = new QDoubleSpinBox(group);
+    m_powerSpin->setRange(0.0, 100000.0);
+    m_powerSpin->setDecimals(1);
+    m_powerSpin->setValue(1000.0);
+    m_powerSpin->setSuffix(QStringLiteral(" W"));
+    form->addRow(QStringLiteral("功率告警阈值"), m_powerSpin);
 
-    auto *currentSpin = new QDoubleSpinBox(group);
-    currentSpin->setRange(0.0, 1000.0);
-    currentSpin->setValue(5.0);
-    currentSpin->setSuffix(QStringLiteral(" A"));
-    form->addRow(QStringLiteral("电流告警阈值"), currentSpin);
+    m_currentSpin = new QDoubleSpinBox(group);
+    m_currentSpin->setRange(0.0, 1000.0);
+    m_currentSpin->setDecimals(2);
+    m_currentSpin->setValue(5.0);
+    m_currentSpin->setSuffix(QStringLiteral(" A"));
+    form->addRow(QStringLiteral("电流告警阈值"), m_currentSpin);
 
-    auto *saveButton = new QPushButton(QStringLiteral("应用设置"), group);
+    auto *saveButton = new QPushButton(QStringLiteral("应用并保存设置"), group);
     form->addRow(QString(), saveButton);
-    connect(saveButton, &QPushButton::clicked, this, [this]() {
-        QMessageBox::information(
-            this, QStringLiteral("提示"),
-            QStringLiteral("设置已在本次运行中生效；持久化将在数据库阶段接入。"));
-    });
-
     contentLayout()->addWidget(group);
 
     auto *hint = new QLabel(
-        QStringLiteral("说明：监听端口与心跳周期将在 TCP 阶段实际使用；告警阈值将用于遥测判断。"),
+        QStringLiteral("说明：配置保存在用户目录的 config.ini；监听端口变更会重启监听，"
+                       "告警阈值立即用于遥测判断，离线超时用于心跳判定。"),
         this);
     hint->setWordWrap(true);
     hint->setStyleSheet(QStringLiteral("color:#999999;"));
     contentLayout()->addWidget(hint);
     contentLayout()->addStretch();
+
+    connect(saveButton, &QPushButton::clicked, this, &SettingsPage::onApplyClicked);
+}
+
+void SettingsPage::setValues(int listenPort, int offlineTimeoutSec,
+                             double powerLimitW, double currentLimitA)
+{
+    m_portSpin->setValue(listenPort);
+    m_timeoutSpin->setValue(offlineTimeoutSec);
+    m_powerSpin->setValue(powerLimitW);
+    m_currentSpin->setValue(currentLimitA);
+}
+
+void SettingsPage::onApplyClicked()
+{
+    emit applyRequested(m_portSpin->value(), m_timeoutSpin->value(),
+                        m_powerSpin->value(), m_currentSpin->value());
 }

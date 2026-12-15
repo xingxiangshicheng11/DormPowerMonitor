@@ -22,6 +22,9 @@ public:
 
     void setRepositories(DeviceRepository *deviceRepo, TelemetryRepository *telemetryRepo);
 
+    void setOfflineTimeoutMs(int ms);
+    int offlineTimeoutMs() const { return m_offlineTimeoutMs; }
+
     void handleMessage(ClientSession *session, const QJsonObject &message);
     void handleSessionClosed(ClientSession *session);
 
@@ -43,6 +46,7 @@ private:
     QTimer *m_heartbeatTimer = nullptr;
     DeviceRepository *m_deviceRepo = nullptr;
     TelemetryRepository *m_telemetryRepo = nullptr;
+    int m_offlineTimeoutMs = 15000;
 };
 
 #endif // DEVICESERVICE_H

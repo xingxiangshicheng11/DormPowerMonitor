@@ -35,6 +35,12 @@ void DeviceService::setRepositories(DeviceRepository *deviceRepo,
     m_telemetryRepo = telemetryRepo;
 }
 
+void DeviceService::setOfflineTimeoutMs(int ms)
+{
+    if (ms >= 1000)
+        m_offlineTimeoutMs = ms;
+}
+
 void DeviceService::handleMessage(ClientSession *session, const QJsonObject &message)
 {
     const QString type = message.value(field(Protocol::Field::MsgType)).toString();
@@ -153,7 +159,7 @@ void DeviceService::checkHeartbeats()
         if (!device.online || !device.lastSeen.isValid())
             continue;
         const qint64 elapsedMs = device.lastSeen.msecsTo(now);
-        if (elapsedMs <= Protocol::kOfflineTimeoutMs)
+        if (elapsedMs <= m_offlineTimeoutMs)
             continue;
 
         DeviceInfo updated = device;

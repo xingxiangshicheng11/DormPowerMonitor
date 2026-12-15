@@ -30,6 +30,7 @@ SOURCES += \
     src/network/framecodec.cpp \
     src/network/clientsession.cpp \
     src/network/tcpserver.cpp \
+    src/common/appconfig.cpp \
     src/services/deviceservice.cpp \
     src/services/alarmservice.cpp \
     src/services/commandservice.cpp \
@@ -58,6 +59,7 @@ HEADERS += \
     src/network/framecodec.h \
     src/network/clientsession.h \
     src/network/tcpserver.h \
+    src/common/appconfig.h \
     src/services/deviceservice.h \
     src/services/alarmservice.h \
     src/services/commandservice.h \

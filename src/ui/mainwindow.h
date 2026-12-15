@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <QVector>
 
+#include "common/appconfig.h"
 #include "database/telemetryrepository.h"
 
 QT_BEGIN_NAMESPACE
@@ -24,6 +25,7 @@ class TrendPage;
 class LogPage;
 class AlarmPage;
 class HistoryPage;
+class SettingsPage;
 class DatabaseManager;
 class DeviceRepository;
 class TelemetryRepository;
@@ -68,6 +70,9 @@ private:
     LogPage *m_logPage = nullptr;
     AlarmPage *m_alarmPage = nullptr;
     HistoryPage *m_historyPage = nullptr;
+    SettingsPage *m_settingsPage = nullptr;
+
+    AppConfig m_config;
 
     DatabaseManager *m_db = nullptr;
     DeviceRepository *m_deviceRepo = nullptr;

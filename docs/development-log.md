@@ -169,3 +169,28 @@ ALL STATS TESTS PASSED
 ### 状态
 
 - 分时统计：已实现、已编译、已运行、已测试。
+
+## P1 增强：系统设置持久化
+
+### 已实现
+
+- `AppConfig`：`AppDataLocation/config.ini` 读写（INI）；
+  字段：listenPort、offlineTimeoutSec、powerLimitW、currentLimitA；非法值回退默认。
+- 设置页：监听端口、离线超时、功率/电流阈值；"应用并保存设置"写入配置并立即生效。
+- 启动加载配置：监听端口、告警阈值、离线超时；端口变更时重启监听并提示失败。
+- `DeviceService::setOfflineTimeoutMs()` 使用配置的离线超时。
+
+### 测试记录
+
+配置自测（`tests/config_test`，13 项）：
+
+```
+PASS  default listen port 9000 / offline timeout 15s / power 1000W / current 5A
+PASS  save config success / reload 四项配置
+PASS  invalid port/timeout/power/current fall back to defaults
+ALL CONFIG TESTS PASSED
+```
+
+### 状态
+
+- 设置持久化：已实现、已编译、已运行、已测试。
