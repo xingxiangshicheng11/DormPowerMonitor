@@ -145,3 +145,27 @@ ALL M5 TESTS PASSED
 ## 待办（M6）
 
 - M6：系统测试、Release 构建、README、报告、演示视频。
+
+## P1 增强：分时用电统计
+
+### 已实现
+
+- `StatisticsService`：时段划分（峰 08-11/18-22，平 07-08/11-18/22-23，谷 23-07），
+  统计采样数、平均功率、最大功率、估算电量（按设备相邻样本电量差累计）。
+- 趋势页新增分时统计表格（最近 24 小时，峰/平/谷三行）。
+
+### 测试记录
+
+分时统计自测（`tests/stats_test`，17 项）：
+
+```
+PASS  hour 6/7/8/10/11/17/18/21/22/23 时段边界
+PASS  open database / three periods / period order
+PASS  peak / flat / valley statistics correct
+PASS  empty range returns zero stats
+ALL STATS TESTS PASSED
+```
+
+### 状态
+
+- 分时统计：已实现、已编译、已运行、已测试。
