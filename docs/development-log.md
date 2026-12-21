@@ -194,3 +194,32 @@ ALL CONFIG TESTS PASSED
 ### 状态
 
 - 设置持久化：已实现、已编译、已运行、已测试。
+
+## P2 增强：夜间异常用电规则
+
+### 已实现
+
+- 夜间时段：23:00 – 次日 06:00（按设备最后通信时间判定）。
+- `NIGHT_SURGE`：夜间功率较上一次采样增长 ≥ 2 倍且 ≥ 150W。
+- `NIGHT_LONG_HIGH`：夜间连续 5 次采样功率 > 300W。
+- 共用告警冷却（30s）与入库流程；白天不触发；低功率采样会重置连续计数。
+
+### 测试记录
+
+夜间规则自测（`tests/night_rule_test`，8 项）：
+
+```
+PASS  open database
+PASS  night power surge raises NIGHT_SURGE
+PASS  daytime surge does not raise night alarm
+PASS  no long-high alarm before 5 consecutive samples
+PASS  night long-high raises after 5 consecutive samples
+PASS  daytime long-high does not raise night alarm
+PASS  normal low power at night raises no alarm
+PASS  low power resets long-high streak
+ALL NIGHT RULE TESTS PASSED
+```
+
+### 状态
+
+- 夜间异常用电规则：已实现、已编译、已运行、已测试。

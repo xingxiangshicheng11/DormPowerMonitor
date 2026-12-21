@@ -45,6 +45,8 @@ private:
     double m_powerLimit = 1000.0;  // W
     double m_currentLimit = 5.0;   // A
     QHash<QString, qint64> m_lastRaised;
+    QHash<QString, double> m_lastPower;      // 每设备上一次功率，用于夜间突增判断
+    QHash<QString, int> m_highPowerStreak;   // 每设备夜间连续高功率计数
 };
 
 #endif // ALARMSERVICE_H

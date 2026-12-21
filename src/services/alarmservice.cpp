@@ -4,6 +4,14 @@
 
 namespace {
 const qint64 kAlarmCooldownMs = 30000; // 同一设备同一类型告警冷却时间
+
+// 夜间异常用电规则
+const int kNightStartHour = 23;            // 夜间时段：23:00 - 次日 06:00
+const int kNightEndHour = 6;
+const double kNightSurgeMinPower = 150.0;  // 突增判断的最小功率 (W)
+const double kNightSurgeFactor = 2.0;      // 超过上次功率的倍数
+const double kNightHighPowerLimit = 300.0; // 持续高功率阈值 (W)
+const int kNightHighPowerStreak = 5;       // 连续高功率采样次数
 }
 
 AlarmService::AlarmService(AlarmRepository *repo, QObject *parent)
@@ -38,6 +46,46 @@ void AlarmService::checkTelemetry(const DeviceInfo &info)
     raiseIfNeeded(info, info.current > m_currentLimit, QStringLiteral("OVERCURRENT"),
                   QStringLiteral("警告"), QStringLiteral("电流超过阈值"),
                   info.current, m_currentLimit);
+
+    // 夜间异常用电规则：夜间突增 / 夜间持续高功率
+    const QDateTime timestamp = info.lastSeen.isValid()
+                                    ? info.lastSeen
+                                    : QDateTime::currentDateTime();
+    const int hour = timestamp.time().hour();
+    const bool isNight = (hour >= kNightStartHour || hour < kNightEndHour);
+
+    if (!isNight) {
+        m_highPowerStreak.insert(info.deviceId, 0);
+        m_lastPower.insert(info.deviceId, info.power);
+        return;
+    }
+
+    if (m_lastPower.contains(info.deviceId)) {
+        const double previous = m_lastPower.value(info.deviceId);
+        const bool surged = previous > 0.0
+                            && info.power >= previous * kNightSurgeFactor
+                            && info.power >= kNightSurgeMinPower;
+        if (surged) {
+            raiseIfNeeded(info, true, QStringLiteral("NIGHT_SURGE"),
+                          QStringLiteral("警告"), QStringLiteral("夜间功率突增"),
+                          info.power, previous * kNightSurgeFactor);
+        }
+    }
+
+    if (info.power > kNightHighPowerLimit) {
+        int streak = m_highPowerStreak.value(info.deviceId, 0) + 1;
+        if (streak >= kNightHighPowerStreak) {
+            raiseIfNeeded(info, true, QStringLiteral("NIGHT_LONG_HIGH"),
+                          QStringLiteral("警告"), QStringLiteral("夜间持续高功率"),
+                          info.power, kNightHighPowerLimit);
+            streak = 0; // 告警后重新累计
+        }
+        m_highPowerStreak.insert(info.deviceId, streak);
+    } else {
+        m_highPowerStreak.insert(info.deviceId, 0);
+    }
+
+    m_lastPower.insert(info.deviceId, info.power);
 }
 
 void AlarmService::raiseIfNeeded(const DeviceInfo &info, bool condition,
