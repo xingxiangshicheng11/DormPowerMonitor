@@ -376,9 +376,13 @@ void MainWindow::updateDeviceSelectors()
 
 void MainWindow::refreshAlarms()
 {
-    if (!m_alarmPage || !m_alarmService)
+    if (!m_alarmService)
         return;
-    m_alarmPage->setAlarms(m_alarmService->alarms());
+    const QVector<AlarmRecord> alarms = m_alarmService->alarms();
+    if (m_alarmPage)
+        m_alarmPage->setAlarms(alarms);
+    if (m_overviewPage)
+        m_overviewPage->setAlarms(alarms);
 }
 
 void MainWindow::refreshRanking()
@@ -478,7 +482,7 @@ void MainWindow::updateConnectionStatus()
     const int count = m_server->sessions().size();
     if (m_server->isListening()) {
         ui->labelConnStatus->setText(
-            QStringLiteral("● 监听 %1 · 设备 %2").arg(m_server->port()).arg(count));
+            QStringLiteral("● 监听 %1 · 连接 %2").arg(m_server->port()).arg(count));
         ui->labelConnStatus->setStyleSheet(
             QStringLiteral("color:#b9f6ca; font-size:12px;"));
     } else {

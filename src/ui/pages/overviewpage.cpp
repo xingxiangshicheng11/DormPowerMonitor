@@ -1,5 +1,6 @@
 #include "overviewpage.h"
 
+#include <QDateTime>
 #include <QFont>
 #include <QFrame>
 #include <QGroupBox>
@@ -65,12 +66,12 @@ OverviewPage::OverviewPage(QWidget *parent)
 
     auto *statusGroup = new QGroupBox(QStringLiteral("系统状态"), this);
     auto *statusLayout = new QVBoxLayout(statusGroup);
-    auto *statusHint = new QLabel(
+    m_statusInfo = new QLabel(
         QStringLiteral("等待设备接入… 启动模拟器后，12 个房间节点将通过 TCP 注册并上报遥测数据。"),
         statusGroup);
-    statusHint->setWordWrap(true);
-    statusHint->setStyleSheet(QStringLiteral("color:#555555;"));
-    statusLayout->addWidget(statusHint);
+    m_statusInfo->setWordWrap(true);
+    m_statusInfo->setStyleSheet(QStringLiteral("color:#555555;"));
+    statusLayout->addWidget(m_statusInfo);
     contentLayout()->addWidget(statusGroup);
 
     auto *rankGroup = new QGroupBox(QStringLiteral("房间用电排行（平均功率 Top 5）"), this);
@@ -90,9 +91,9 @@ OverviewPage::OverviewPage(QWidget *parent)
 
     auto *alarmGroup = new QGroupBox(QStringLiteral("最近告警"), this);
     auto *alarmLayout = new QVBoxLayout(alarmGroup);
-    auto *alarmList = new QListWidget(alarmGroup);
-    alarmList->addItem(QStringLiteral("暂无告警（阈值告警将在数据接入后产生）"));
-    alarmLayout->addWidget(alarmList);
+    m_alarmList = new QListWidget(alarmGroup);
+    m_alarmList->addItem(QStringLiteral("暂无告警"));
+    alarmLayout->addWidget(m_alarmList);
     contentLayout()->addWidget(alarmGroup, 1);
 }
 
@@ -104,6 +105,11 @@ void OverviewPage::setDeviceStats(int online, int total, double totalEnergy)
         m_roomValue->setText(QString::number(total));
     if (m_energyValue)
         m_energyValue->setText(QString::number(totalEnergy, 'f', 2));
+    if (m_statusInfo)
+        m_statusInfo->setText(QStringLiteral("当前在线 %1 / %2 台设备；累计用电 %3 kWh。")
+                                  .arg(online)
+                                  .arg(total)
+                                  .arg(totalEnergy, 0, 'f', 2));
 }
 
 void OverviewPage::setAlarmCount(int count)
@@ -126,5 +132,30 @@ void OverviewPage::setRanking(const QVector<RoomRankRecord> &ranking)
         m_rankTable->setItem(row, 2,
                              new QTableWidgetItem(QString::number(record.avgPower, 'f', 1)));
         m_rankTable->setItem(row, 3, new QTableWidgetItem(QString::number(record.samples)));
+    }
+}
+
+void OverviewPage::setAlarms(const QVector<AlarmRecord> &alarms)
+{
+    if (!m_alarmList)
+        return;
+    m_alarmList->clear();
+    if (alarms.isEmpty()) {
+        m_alarmList->addItem(QStringLiteral("暂无告警"));
+        return;
+    }
+
+    const int maxShow = 5;
+    for (int i = 0; i < alarms.size() && i < maxShow; ++i) {
+        const AlarmRecord &alarm = alarms.at(i);
+        const QString status = alarm.closed ? QStringLiteral("已关闭")
+                                            : (alarm.confirmed ? QStringLiteral("已确认")
+                                                               : QStringLiteral("未确认"));
+        const QString time = QDateTime::fromMSecsSinceEpoch(alarm.ts)
+                                 .toString(QStringLiteral("HH:mm:ss"));
+        const QString line = QStringLiteral("[%1] %2 %3 - %4（%5）")
+                                 .arg(time).arg(alarm.deviceId).arg(alarm.level)
+                                 .arg(alarm.message).arg(status);
+        m_alarmList->addItem(line);
     }
 }
