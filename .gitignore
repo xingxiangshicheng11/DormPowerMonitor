@@ -33,3 +33,10 @@ Thumbs.db
 # Temp
 *.tmp
 *.log
+
+# 交付物（不进仓库）
+提交材料/
+截图/
+*.docx
+*.mp4
+*.zip
