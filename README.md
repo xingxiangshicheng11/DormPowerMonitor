@@ -23,6 +23,10 @@
 - 历史查询：按房间与时间范围查询 SQLite 中的遥测数据。
 - 用电趋势：Qt Charts 绘制电压/电流/功率/电量曲线（按设备与时间窗）。
 - 房间用电排行：平均功率 Top 5。
+- 分时统计：峰/平/谷用电统计（采样数、平均/最大功率、估算电量）。
+- 夜间异常规则：夜间功率突增、夜间持续高功率告警。
+- 通信日志：关键字过滤、清空。
+- 系统设置持久化：端口/离线超时/告警阈值写入 `config.ini` 并即时生效。
 - 数据导出：CSV / JSON。
 - 命令下发：`get_status / set_limit / reset`，唯一 seq，ACK 匹配，5s 超时标记。
 - 数据持久化：SQLite 五表（devices/telemetry/alarms/commands/logs），启动恢复历史。
@@ -81,13 +85,17 @@ mingw32-make -j4
 | 端到端 | `tests/e2e_test` | 6/6 PASS |
 | 数据库/告警 | `tests/db_test` | 22/22 PASS |
 | M5（导出/排行/命令） | `tests/m5_test` | 18/18 PASS |
+| 分时统计 | `tests/stats_test` | 17/17 PASS |
+| 配置持久化 | `tests/config_test` | 13/13 PASS |
+| 夜间规则 | `tests/night_rule_test` | 8/8 PASS |
 
-在 Qt Creator 中分别打开各 `tests/*/*.pro` 构建运行即可。详见 `docs/test-report.md`。
+合计 **100 项自动化测试全部 PASS**。在 Qt Creator 中分别打开各 `tests/*/*.pro` 构建运行即可。详见 `docs/test-report.md`。
 
 ## 6. 数据存储
 
 - SQLite 文件：`QStandardPaths::AppDataLocation/dormpower.db`（Windows 典型路径 `C:\Users\<用户>\AppData\Roaming\DormCourse\DormPowerMonitor\dormpower.db`）。
 - 首次启动自动建表；删除该文件即可重置数据。
+- 配置文件：`QStandardPaths::AppDataLocation/config.ini`（端口、离线超时、功率/电流阈值；非法值回退默认）。
 - 详细表结构见 `docs/database.md`。
 
 ## 7. 目录结构
@@ -105,11 +113,11 @@ DormPowerMonitor/
 │  ├─ database/              # DatabaseManager 与 5 个 Repository
 │  ├─ export/                # ExportService（CSV/JSON）
 │  ├─ charts/                # 预留（趋势图在 pages/trendpage）
-│  └─ common/                # protocol.h
+│  └─ common/                # protocol.h / appconfig.h
 ├─ ui/mainwindow.ui
 ├─ resources/
 ├─ simulator/                # 独立模拟器子工程（VirtualDevice/TcpClient/SimulatorWindow）
-├─ tests/                    # 5 个自动化测试工程
+├─ tests/                    # 8 个自动化测试工程
 ├─ docs/                     # 实施计划、甘特图、协议、数据库、测试报告、演示脚本、开发日志
 ├─ dist/                     # Release 部署产物（本地，未入库）
 ├─ AGENTS.md                 # 项目开发指导书
